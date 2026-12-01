@@ -1,3 +1,14 @@
-resource_compass.db
 __pycache__/
+*.py[cod]
 .env
+.venv/
+.pytest_cache/
+
+# Runtime data. The legacy v1 database is intentionally retained in Git history.
+database/resource_compass.db
+uploads/pyq/*
+!uploads/pyq/.gitkeep
+
+# Local backups and Streamlit state
+backups/
+.streamlit/secrets.toml

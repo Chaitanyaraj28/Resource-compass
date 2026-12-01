@@ -1,131 +1,93 @@
+"""Resource Compass 2.0 entry point and authentication screen."""
+
+from __future__ import annotations
+
 import streamlit as st
-from recommender import recommend_resources
-from database import init_db, seed_resources
 
-# Initialize database on app start
-try:
-    init_db()
-    seed_resources()
-except Exception as e:
-    st.error(f"Database initialization error: {e}")
-# -----------------------------
-# PAGE CONFIGURATION
-# -----------------------------
+from database.connection import get_connection, initialize_database, rows_to_dicts
+from modules.auth import authenticate, bootstrap_demo_users, current_user, register_user
+from modules.ui import apply_styles
 
-st.set_page_config(
-    page_title="Resource Compass",
-    page_icon="📚",
-    layout="centered"
+
+st.set_page_config(page_title="Resource Compass 2.0", page_icon=":material/local_library:", layout="wide")
+initialize_database()
+bootstrap_demo_users()
+apply_styles()
+
+
+def department_options() -> list[dict]:
+    with get_connection() as connection:
+        return rows_to_dicts(connection.execute("SELECT * FROM departments ORDER BY name").fetchall())
+
+
+def go_to_dashboard() -> None:
+    st.rerun()
+
+
+user = current_user()
+if user:
+    pages = [
+        st.Page("pages/1_Dashboard.py", title="Dashboard", icon=":material/dashboard:", default=True),
+        st.Page("pages/2_Seat_Reservation.py", title="Seat Reservation", icon=":material/event_seat:"),
+        st.Page("pages/3_Book_Catalogue.py", title="Book Catalogue", icon=":material/menu_book:"),
+        st.Page("pages/4_PYQ_Repository.py", title="PYQ Repository", icon=":material/description:"),
+        st.Page("pages/5_Online_Resources.py", title="Online Resources", icon=":material/language:"),
+        st.Page("pages/6_My_Library.py", title="My Library", icon=":material/bookmark:"),
+        st.Page("pages/7_Help_Support.py", title="Help & Support", icon=":material/help:"),
+    ]
+    if user["role"] == "admin":
+        pages.append(st.Page("pages/8_Admin_Panel.py", title="Admin Panel", icon=":material/admin_panel_settings:"))
+    st.navigation(pages, position="sidebar").run()
+    st.stop()
+
+st.markdown(
+    """<div class="rc-hero"><div class="rc-kicker" style="color:#c7d2fe">Resource Compass 2.0</div>
+    <h1>Your smart library and academic companion.</h1>
+    <p>Discover the right books, reserve study spaces, access academic materials, and learn with confidence.</p></div>""",
+    unsafe_allow_html=True,
 )
 
+left, right = st.columns([1.05, 0.95], gap="large")
+with left:
+    st.subheader("One place for your library journey")
+    for title, text in [
+        ("Discover", "Search books, compare options, and receive explainable recommendations."),
+        ("Reserve", "Find an appropriate study seat and manage your booking history."),
+        ("Prepare", "Browse approved PYQs and curated free learning resources."),
+    ]:
+        st.markdown(f"<div class='rc-card'><h3>{title}</h3><p>{text}</p></div>", unsafe_allow_html=True)
 
-# -----------------------------
-# HEADER
-# -----------------------------
+with right:
+    login_tab, register_tab = st.tabs(["Sign in", "Create student account"])
+    with login_tab:
+        with st.form("login_form"):
+            email = st.text_input("Email", placeholder="you@example.com")
+            password = st.text_input("Password", type="password")
+            submitted = st.form_submit_button("Sign in", width="stretch")
+        if submitted:
+            success, message = authenticate(email, password)
+            if success:
+                st.success(message)
+                go_to_dashboard()
+            st.error(message)
+        with st.expander("Demo accounts"):
+            st.code("Student: student@resourcecompass.demo / Student@123\nAdmin: admin@resourcecompass.demo / Admin@123")
+            st.caption("Change the administrator password through RC2_ADMIN_PASSWORD before deployment.")
 
-st.title("📚 Resource Compass")
+    with register_tab:
+        departments = department_options()
+        with st.form("register_form", clear_on_submit=True):
+            name = st.text_input("Full name")
+            email = st.text_input("College email")
+            password = st.text_input("Password", type="password", help="Use at least 8 characters.")
+            labels = {item["name"]: item["department_id"] for item in departments}
+            department_name = st.selectbox("Department", ["Not specified", *labels])
+            semester = st.selectbox("Semester", ["Not specified", *range(1, 13)])
+            submitted = st.form_submit_button("Create account", width="stretch")
+        if submitted:
+            success, message = register_user(
+                name, email, password, labels.get(department_name), semester if isinstance(semester, int) else None
+            )
+            (st.success if success else st.error)(message)
 
-st.write(
-    "Find the right learning resource based on your "
-    "topic, knowledge level, and learning goal."
-)
-
-st.divider()
-
-
-# -----------------------------
-# USER INPUT
-# -----------------------------
-
-st.subheader("🎯 Tell us what you're looking for")
-
-topic = st.text_input(
-    "📖 Topic",
-    placeholder="Example: Data Structures, Python, DBMS..."
-)
-
-col1, col2 = st.columns(2)
-
-with col1:
-    level = st.selectbox(
-        "🎓 Knowledge Level",
-        [
-            "Beginner",
-            "Intermediate",
-            "Advanced"
-        ]
-    )
-
-with col2:
-    goal = st.selectbox(
-        "📌 Learning Goal",
-        [
-            "Understand Concepts",
-            "Practice",
-            "Revision"
-        ]
-    )
-
-
-st.write("")
-
-
-# -----------------------------
-# SEARCH BUTTON
-# -----------------------------
-
-search = st.button(
-    "🔍 Find Resources",
-    use_container_width=True
-)
-
-
-# -----------------------------
-# RECOMMENDATIONS
-# -----------------------------
-
-if search:
-
-    if topic.strip() == "":
-        st.warning("Please enter a topic first.")
-
-    else:
-        recommendations = recommend_resources(topic, level, goal)
-
-        st.divider()
-
-        st.subheader("✨ Recommended for You")
-
-        st.caption(
-            f"Based on: {topic} • {level} • {goal}"
-        )
-
-        if not recommendations:
-            st.info("No matching resources found. Try a different topic, level, or learning goal.")
-        else:
-            # Display dynamic recommendation cards
-            for resource in recommendations:
-                with st.container(border=True):
-                    # Title and Type
-                    st.markdown(f"### 📘 {resource['title']}")
-                    st.caption(f"**Author:** {resource['author']} | **Type:** {resource['resource_type']}")
-
-                    # Match Score
-                    st.markdown(f"**⭐ {resource['match_score']}% Match**")
-
-                    # Description
-                    st.write(resource['description'])
-
-                    # Match details
-                    match_topic = "✓" if resource['topic'].lower() == topic.strip().lower() or resource['topic'].lower() in topic.strip().lower() else "~"
-                    match_level = "✓" if resource['level'] == level else "✗"
-                    match_goal = "✓" if resource['goal'] == goal else "✗"
-
-                    st.markdown(
-                        f"{match_topic} Topic: {resource['topic']}  \n"
-                        f"{match_level} Level: {resource['level']}  \n"
-                        f"{match_goal} Goal: {resource['goal']}"
-                    )
-
-                    # Explanation
-                    st.caption(f"💡 Why recommended: {resource['explanation']}")
+st.caption("Prototype only — verify college policies, content permissions, and contact details before live deployment.")
