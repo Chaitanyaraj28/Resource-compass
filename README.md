@@ -8,7 +8,7 @@ Resource Compass 2.0 is a student-focused library and academic resource manageme
 
 The platform also provides an administrative panel for managing library resources, bookings, academic content, announcements, and feedback.
 
-\<p align="center">   \<a href="[https://chaitanyaraj28-resource-compass-app-kd8l3v.streamlit.app](https://chaitanyaraj28-resource-compass-app-kd8l3v.streamlit.app)">     \<strong>🚀 Live Demo\</strong>   \</a>   \&nbsp; • \&nbsp;   \<a href="[https://github.com/Chaitanyaraj28/Resource-compass](https://github.com/Chaitanyaraj28/Resource-compass)">     \<strong>💻 GitHub Repository\</strong>   \</a> \</p>
+[🚀 **Live Demo**](https://chaitanyaraj28-resource-compass-app-kd8l3v.streamlit.app) &nbsp; • &nbsp; [💻 **GitHub Repository**](https://github.com/Chaitanyaraj28/Resource-compass)
 
 ---
 
@@ -300,15 +300,6 @@ Resource Compass combines traditional library resource discovery with digital ac
 
 ---
 
-## 👥 Team
-
-**Project:** Resource Compass 2.0
-**Repository:** [Chaitanyaraj28/Resource-compass](https://github.com/Chaitanyaraj28/Resource-compass)
-
-Built as an academic Design Thinking project.
-
 ---
 
-\<p align="center">
-&#x20; ⭐ If you find this project useful, consider giving the repository a star!
-\</p>
+⭐ If you find this project useful, consider giving the repository a star!
