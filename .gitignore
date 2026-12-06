@@ -12,3 +12,4 @@ uploads/pyq/*
 # Local backups and Streamlit state
 backups/
 .streamlit/secrets.toml
+.DS_Store
